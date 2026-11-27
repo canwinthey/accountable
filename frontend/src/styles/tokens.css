@@ -1,0 +1,42 @@
+:root {
+  --sea-green: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+  --midnight: #073b4c;
+  --sea-mist: #cdd8db;
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --lane: #e6edef;
+  --row-tint: #f6f9fa;
+
+  /* Darkened shades for small text on light backgrounds (4.5:1 or better on white and on --page). */
+  --sea-green-text: #04785a;
+  --marigold-text: #8a5a00;
+  --cerulean-text: #0e7494;
+  --raspberry-text: #c42350;
+  --muted: #4b6b77;
+
+  --shadow: 0 1px 2px rgba(7, 59, 76, 0.06), 0 4px 14px rgba(7, 59, 76, 0.05);
+  --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.08);
+  --radius: 12px;
+
+  --font-sans: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
+
+  /* Stage colours (spec: Design, Brand application) */
+  --stage-new-bg: var(--sea-mist);
+  --stage-new-fg: var(--midnight);
+  --stage-qualified-bg: var(--cerulean);
+  --stage-qualified-fg: #ffffff;
+  --stage-proposal-bg: var(--marigold);
+  --stage-proposal-fg: var(--midnight);
+  --stage-negotiation-bg: var(--coral);
+  --stage-negotiation-fg: var(--midnight);
+  --stage-won-bg: var(--sea-green);
+  --stage-won-fg: var(--midnight);
+  --stage-lost-bg: var(--midnight);
+  --stage-lost-fg: #ffffff;
+}
