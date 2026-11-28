@@ -2,12 +2,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useCreateContact, useOrganizations, useUpdateContact } from "../api/hooks";
-import type { Contact } from "../api/types";
+import type { Contact, OrganizationRow } from "../api/types";
 import { Field, inputProps } from "../components/Field";
 import { SidePanel } from "../components/SidePanel";
 import { useToast } from "../components/Toast";
 import { STATUS_LABELS } from "../lib/format";
 import { contactSchema, type ContactForm } from "../lib/validation";
+import { PanelLoader } from "./PanelLoader";
 import { applyServerErrors } from "./serverErrors";
 
 interface Props {
@@ -17,9 +18,18 @@ interface Props {
   onClose: () => void;
 }
 
-export function ContactFormPanel({ contact, organizationId, onClose }: Props) {
-  const editing = Boolean(contact);
+/** Waits for the organization list, so a pre-filled organization has its option when the form mounts. */
+export function ContactFormPanel(props: Props) {
   const orgs = useOrganizations();
+  return (
+    <PanelLoader title={props.contact ? "Edit contact" : "Add contact"} queries={[orgs]} onClose={props.onClose}>
+      {() => <ContactFormBody {...props} organizations={orgs.data!} />}
+    </PanelLoader>
+  );
+}
+
+function ContactFormBody({ contact, organizationId, onClose, organizations }: Props & { organizations: OrganizationRow[] }) {
+  const editing = Boolean(contact);
   const create = useCreateContact();
   const update = useUpdateContact(contact?.id ?? 0);
   const { notify } = useToast();
@@ -72,7 +82,7 @@ export function ContactFormPanel({ contact, organizationId, onClose }: Props) {
         <Field label="Organization" htmlFor="contact-org" required error={errors.organization_id?.message}>
           <select {...inputProps("contact-org", errors.organization_id?.message)} {...register("organization_id")}>
             <option value="">Choose an organization</option>
-            {(orgs.data ?? []).map((o) => (
+            {organizations.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.name}
               </option>

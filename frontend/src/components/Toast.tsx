@@ -17,7 +17,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const notify = useCallback((message: string, kind: Kind = "info") => {
     const id = nextId++;
-    setItems((list) => [...list, { id, message, kind }]);
+    setItems((list) => [...list, { id, message, kind }].slice(-3)); // newest 3 only
     setTimeout(() => setItems((list) => list.filter((t) => t.id !== id)), kind === "error" ? 7000 : 3500);
   }, []);
   const api = useMemo(() => ({ notify }), [notify]);

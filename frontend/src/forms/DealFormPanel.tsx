@@ -2,12 +2,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useContacts, useCreateDeal, useMeta, useOrganizations, useUpdateDeal } from "../api/hooks";
-import type { Deal, Stage } from "../api/types";
+import type { Contact, Deal, OrganizationRow, Stage } from "../api/types";
 import { Field, inputProps } from "../components/Field";
 import { SidePanel } from "../components/SidePanel";
 import { useToast } from "../components/Toast";
 import { centsToInput, parseDollars } from "../lib/format";
 import { contactsForOrganization, dealSchema, type DealForm } from "../lib/validation";
+import { PanelLoader } from "./PanelLoader";
 import { applyServerErrors } from "./serverErrors";
 
 interface Props {
@@ -21,11 +22,33 @@ interface Props {
 
 const DEFAULT_PROBABILITY: Record<Stage, number> = { New: 10, Qualified: 25, Proposal: 50, Negotiation: 75, Won: 100, Lost: 0 };
 
-export function DealFormPanel({ deal, defaults, stageFixed, onClose }: Props) {
-  const editing = Boolean(deal);
+/** Waits for organizations, contacts and stages, so pre-filled choices have their options when the form mounts. */
+export function DealFormPanel(props: Props) {
   const meta = useMeta();
   const orgs = useOrganizations();
   const contacts = useContacts();
+  return (
+    <PanelLoader title={props.deal ? "Edit deal" : "Add deal"} queries={[meta, orgs, contacts]} onClose={props.onClose}>
+      {() => (
+        <DealFormBody
+          {...props}
+          stages={meta.data!.stages.map((s) => s.name)}
+          organizations={orgs.data!}
+          contacts={contacts.data!}
+        />
+      )}
+    </PanelLoader>
+  );
+}
+
+interface Lists {
+  stages: Stage[];
+  organizations: OrganizationRow[];
+  contacts: Contact[];
+}
+
+function DealFormBody({ deal, defaults, stageFixed, onClose, stages, organizations, contacts }: Props & Lists) {
+  const editing = Boolean(deal);
   const create = useCreateDeal();
   const update = useUpdateDeal(deal?.id ?? 0);
   const { notify } = useToast();
@@ -54,14 +77,14 @@ export function DealFormPanel({ deal, defaults, stageFixed, onClose }: Props) {
   const organizationId = watch("organization_id");
   const contactId = watch("contact_id");
   const stage = watch("stage");
-  const choices = contactsForOrganization(contacts.data ?? [], organizationId);
+  const choices = contactsForOrganization(contacts, organizationId);
 
   // A contact from another organization can't stay selected.
   useEffect(() => {
-    if (contactId && contacts.data && !choices.some((c) => String(c.id) === contactId)) {
+    if (contactId && !choices.some((c) => String(c.id) === contactId)) {
       setValue("contact_id", "");
     }
-  }, [organizationId, contacts.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [organizationId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // New deals: the probability follows the stage until it is typed by hand.
   useEffect(() => {
@@ -89,7 +112,6 @@ export function DealFormPanel({ deal, defaults, stageFixed, onClose }: Props) {
     }
   });
 
-  const stages = meta.data?.stages.map((s) => s.name) ?? (Object.keys(DEFAULT_PROBABILITY) as Stage[]);
   return (
     <SidePanel title={editing ? "Edit deal" : "Add deal"} description="Fields marked * are required." onClose={onClose}>
       <form onSubmit={onSubmit} noValidate>
@@ -104,7 +126,7 @@ export function DealFormPanel({ deal, defaults, stageFixed, onClose }: Props) {
         <Field label="Organization" htmlFor="deal-org" required error={errors.organization_id?.message}>
           <select {...inputProps("deal-org", errors.organization_id?.message)} {...register("organization_id")}>
             <option value="">Choose an organization</option>
-            {(orgs.data ?? []).map((o) => (
+            {organizations.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.name}
               </option>
@@ -129,13 +151,19 @@ export function DealFormPanel({ deal, defaults, stageFixed, onClose }: Props) {
         </Field>
         <div className="two-cols">
           <Field label="Stage" htmlFor="deal-stage" required error={errors.stage?.message}>
-            <select {...inputProps("deal-stage", errors.stage?.message)} {...register("stage")} disabled={stageFixed}>
-              {stages.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+            {stageFixed ? (
+              // Adding into a pipeline column: the stage is fixed. A disabled select would be left out of
+              // the submitted values, so show it read-only and keep the value in the form state.
+              <input id="deal-stage" value={stage} readOnly aria-readonly="true" />
+            ) : (
+              <select {...inputProps("deal-stage", errors.stage?.message)} {...register("stage")}>
+                {stages.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            )}
           </Field>
           <Field label="Value (USD)" htmlFor="deal-value" required error={errors.value?.message}>
             <input {...inputProps("deal-value", errors.value?.message)} {...register("value")} inputMode="decimal" autoComplete="off" />

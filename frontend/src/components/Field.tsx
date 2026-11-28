@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 
 interface FieldProps {
   label: string;
@@ -22,7 +22,8 @@ export function Field({ label, htmlFor, error, required, hint, children }: Field
           </span>
         ) : null}
       </label>
-      {children}
+      {/* The visible * is hidden from screen readers, so required is announced on the input instead. */}
+      {required && isValidElement(children) ? cloneElement(children as ReactElement<Record<string, unknown>>, { "aria-required": true }) : children}
       {hint && !error ? <span className="hint">{hint}</span> : null}
       {error ? (
         <span className="error" id={`${htmlFor}-error`}>

@@ -12,7 +12,7 @@ from fastapi import FastAPI
 
 from . import errors, rules
 from .db import create_schema, db_path_from_env, make_engine
-from .routers import activities, contacts, deals, organizations
+from .routers import activities, contacts, dashboard, deals, organizations
 from .seed import seed
 
 
@@ -42,6 +42,6 @@ def create_app(db_path: Path | None = None) -> FastAPI:
             "user_activity_types": rules.USER_ACTIVITY_TYPES,
         }
 
-    for module in (organizations, contacts, deals, activities):
+    for module in (organizations, contacts, deals, activities, dashboard):
         app.include_router(module.router)
     return app

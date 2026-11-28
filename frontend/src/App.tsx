@@ -1,15 +1,20 @@
-import { Route, Routes } from "react-router-dom";
+import type { ReactNode } from "react";
+import { Route, Routes, useParams } from "react-router-dom";
 import { Layout, PageHeader } from "./components/Layout";
 import { ToastProvider } from "./components/Toast";
 import ContactDetail from "./pages/ContactDetail";
+import Dashboard from "./pages/Dashboard";
 import Contacts from "./pages/Contacts";
 import DealDetail from "./pages/DealDetail";
 import Deals from "./pages/Deals";
 import OrganizationDetail from "./pages/OrganizationDetail";
 import Organizations from "./pages/Organizations";
+import Pipeline from "./pages/Pipeline";
 
-function Soon({ title }: { title: string }) {
-  return <PageHeader title={title} />;
+/** Record pages only for whole-number ids, so a URL like /deals/abc never reaches the API. */
+function RequireId({ children }: { children: ReactNode }) {
+  const id = useParams().id ?? "";
+  return /^[1-9]\d*$/.test(id) ? <>{children}</> : <PageHeader title="Page not found" />;
 }
 
 export default function App() {
@@ -17,14 +22,14 @@ export default function App() {
     <ToastProvider>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Soon title="Dashboard" />} />
-          <Route path="pipeline" element={<Soon title="Pipeline" />} />
+          <Route index element={<Dashboard />} />
+          <Route path="pipeline" element={<Pipeline />} />
           <Route path="deals" element={<Deals />} />
-          <Route path="deals/:id" element={<DealDetail />} />
+          <Route path="deals/:id" element={<RequireId><DealDetail /></RequireId>} />
           <Route path="contacts" element={<Contacts />} />
-          <Route path="contacts/:id" element={<ContactDetail />} />
+          <Route path="contacts/:id" element={<RequireId><ContactDetail /></RequireId>} />
           <Route path="organizations" element={<Organizations />} />
-          <Route path="organizations/:id" element={<OrganizationDetail />} />
+          <Route path="organizations/:id" element={<RequireId><OrganizationDetail /></RequireId>} />
           <Route path="*" element={<PageHeader title="Page not found" />} />
         </Route>
       </Routes>

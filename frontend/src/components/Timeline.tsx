@@ -20,6 +20,8 @@ export function Timeline({ activities, showOwner }: Props) {
   const [deleting, setDeleting] = useState<Activity | null>(null);
   const update = useUpdateActivity();
   const { notify } = useToast();
+  // The ticked state shows at once and is dropped when the save has finished.
+  const [pendingDone, setPendingDone] = useState<Record<number, boolean>>({});
 
   if (activities.length === 0) {
     return (
@@ -31,10 +33,17 @@ export function Timeline({ activities, showOwner }: Props) {
   }
 
   async function toggleDone(a: Activity) {
+    const next = !(pendingDone[a.id] ?? a.done);
+    setPendingDone((p) => ({ ...p, [a.id]: next }));
     try {
-      await update.mutateAsync({ id: a.id, body: { done: !a.done } });
+      await update.mutateAsync({ id: a.id, body: { done: next } });
     } catch (error) {
       notify(errorMessage(error), "error");
+    } finally {
+      setPendingDone((p) => {
+        const { [a.id]: _gone, ...rest } = p;
+        return rest;
+      });
     }
   }
 
@@ -56,7 +65,7 @@ export function Timeline({ activities, showOwner }: Props) {
                       {a.is_overdue ? ` (${a.days_overdue} ${a.days_overdue === 1 ? "day" : "days"} overdue)` : ""}
                     </span>
                     <label className="done-check">
-                      <input type="checkbox" checked={a.done} onChange={() => toggleDone(a)} />
+                      <input type="checkbox" checked={pendingDone[a.id] ?? a.done} onChange={() => toggleDone(a)} />
                       Done
                     </label>
                   </>
